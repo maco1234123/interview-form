@@ -95,7 +95,18 @@ function showShare(data, message) {
   shareCard.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+/** 入力内容を読む。面談時刻は「時」「分」の選択から HH:mm にまとめる */
+function readForm() {
+  const { meetingHour, meetingMinute, ...data } = Object.fromEntries(new FormData(form));
+  return { ...data, meetingTime: `${meetingHour}:${meetingMinute}` };
+}
+
 function restoreForm(data) {
+  const [hour, minute] = String(data.meetingTime || "14:00").split(":");
+  el.meetingHour.value = hour;
+  // 5分刻みにする前に送った確認待ちの時刻（例：10:33）も、そのまま復元する
+  if (![...el.meetingMinute.options].some(o => o.value === minute)) el.meetingMinute.append(new Option(minute, minute));
+  el.meetingMinute.value = minute;
   for (const [k, v] of Object.entries(data)) {
     const field = el[k];
     if (!field || typeof field.value !== "string" || field instanceof RadioNodeList) continue;
@@ -197,7 +208,7 @@ async function register(data, { recheck = false } = {}) {
 form.addEventListener("submit", event => {
   event.preventDefault();
   if (submitting) return;
-  const data = Object.fromEntries(new FormData(form));
+  const data = readForm();
   const errors = validateInterview(data);
   if (Object.keys(errors).length) {
     const [field, message] = Object.entries(errors)[0];
